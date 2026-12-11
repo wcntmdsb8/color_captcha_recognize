@@ -26,7 +26,7 @@ from color_extract import (
     get_color_kmeans,
     get_color_hsv,
 )
-from color_captcha_recognize.mask_gen_bak import generate_ps_mask
+from mask_gen import generate_ps_mask
 from rotate import rotate_image
 from debug_vis import clean_debug_dir, build_montage
 
@@ -109,7 +109,8 @@ def process_one(idx, patch, out_dir, remaining=None):
 
                         # 非目标的有效识别：仅计数，继续找目标
                         hits += 1
-                        print(f"  [{color_name:6s}-Tol{tol:2d}-Rot{angle:2d}°] -> 结果: {txt}")
+                        if config.DEBUG_PRINT:
+                            print(f"  [{color_name:6s}-Tol{tol:2d}-Rot{angle:2d}°] -> 结果: {txt}")
                 except Exception as e:
                     print(f"❌ 识别报错: {e}")
 
@@ -128,10 +129,14 @@ def run_test():
     print("====== 🚀 验证码：旋转与容差终极测试 ======")
 
     # 1. 获取原图
-    if not os.path.exists(config.IMG_PATH):
-        if not download_captcha():
-            return 1
+    if config.EVERY_RUN_DOWNLOAD: # EVERY_RUN_DOWNLOAD为True时，每次运行都下载验证码图片
+        download_captcha()  
 
+    elif not config.EVERY_RUN_DOWNLOAD: # EVERY_RUN_DOWNLOAD为False时，使用本地已有的验证码图片(测试), 没有再下载
+        if not os.path.exists(config.IMG_PATH):
+            if not download_captcha():
+                return 1
+    
     # 2. 获取坐标
     if not os.path.exists(config.BOXES_FILE):
         if not label_boxes():

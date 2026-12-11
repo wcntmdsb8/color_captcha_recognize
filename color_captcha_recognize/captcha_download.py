@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
 """下载验证码底图并落盘。"""
 import base64
-
 import requests
-
 import config
+from recognize_template import export_target_chars
 
 
 def download_captcha():
@@ -26,8 +25,14 @@ def download_captcha():
         with open(config.TAR_PATH, "wb") as f:
             f.write(tg_bytes)
         print("✅ 验证码图片下载完成")
+
+        config.TARGET_CHARS = export_target_chars(config.TAR_PATH) # 解析目标字符池
+        
         return True
     except Exception as e:
         print(f"❌ 验证码下载失败：{e}")
         return False
 
+
+
+download_captcha()

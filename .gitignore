@@ -12,5 +12,6 @@ secondversion
 
 # 测试输出文件夹
 debug_masks
+debug_template
 result_first
 result_second
