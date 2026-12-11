@@ -1,7 +1,7 @@
-"""验证码取色 / 容差 / 旋转角度批量测试主入口。
+"""验证码取色 / 容差 / 旋转角度批量测试主入口（含命中即停 + 提前完成）。
 
 依赖同目录下的模块：
-    config.py        全局配置 + ddddocr 单例
+    config.py        全局配置 + ddddocr 单例 + TARGET_CHARS/EARLY_STOP
     io_utils.py      中文路径安全的 imread / imwrite
     captcha_download.py  下载验证码底图（函数名 download_captcha）
     labeling.py      交互式标注 label_boxes / load_boxes
@@ -12,6 +12,7 @@
 """
 import os
 import time
+from collections import Counter
 
 import cv2
 
@@ -40,10 +41,18 @@ def save_png(path, img):
 
 
 # ====================== 单个字符块处理 ======================
-def process_one(idx, patch, out_dir):
+def process_one(idx, patch, out_dir, remaining=None):
     """处理一个字符块：取色 -> 抠图 -> 旋转 -> (可选)OCR -> 落盘。
 
-    返回 (命中次数, 保存文件数)。
+    参数 remaining：
+        None         -> 穷举模式：遍历所有组合，累计统计所有非空命中。
+        Counter(...) -> 早停模式：一旦 OCR 出的字落在剩余目标池内，
+                        立即停止本图后续组合并返回该字（命中即停）。
+
+    返回 (hit_char, hits, saved)：
+        hit_char  早停模式下命中的目标字符，否则 None
+        hits      本图累计的有效（非空）识别次数
+        saved     本图保存的文件数
     """
     colors = {
         "Center": get_color_center(patch),
@@ -87,11 +96,20 @@ def process_one(idx, patch, out_dir):
                         continue
                     txt = config.ocr.classification(buf.tobytes())
                     if txt:
-                        hits += 1
-                        print(f"  [{color_name:6s}-Tol{tol:2d}-Rot{angle:2d}°] -> 结果: {txt}")
+                        # 命中图先存下来（无论是否目标字，方便肉眼核对）
                         if config.SAVE_HITS:
                             if save_png(os.path.join(out_dir, f"{base}_rot{angle:02d}_hit.png"), rotated):
                                 saved += 1
+
+                        # 早停判断：识别结果落在"剩余目标池"里 -> 命中即停
+                        if remaining is not None and remaining.get(txt, 0) > 0:
+                            print(f"  ✅ [{color_name:6s}-Tol{tol:2d}-Rot{angle:2d}°] "
+                                  f"命中目标「{txt}」，提前结束本图识别")
+                            return txt, 1, saved
+
+                        # 非目标的有效识别：仅计数，继续找目标
+                        hits += 1
+                        print(f"  [{color_name:6s}-Tol{tol:2d}-Rot{angle:2d}°] -> 结果: {txt}")
                 except Exception as e:
                     print(f"❌ 识别报错: {e}")
 
@@ -102,7 +120,7 @@ def process_one(idx, patch, out_dir):
                     if save_png(os.path.join(out_dir, f"{base}_angles.png"), montage):
                         saved += 1
 
-    return hits, saved
+    return None, hits, saved
 
 
 # ====================== 主流程 ======================
@@ -132,32 +150,63 @@ def run_test():
         if removed:
             print(f"🧹 已清空旧调试图 {removed} 张")
 
-    # 4. 开始测试
+    # 4. 解析目标字符池，决定是否启用命中即停
+    target_chars = getattr(config, "TARGET_CHARS", None)
+    early = bool(getattr(config, "EARLY_STOP", False)) and bool(target_chars) and config.HAS_DDDDOCR
+    remaining = Counter(target_chars) if early else None
+    if early:
+        print(f"🎯 目标字符池: {''.join(target_chars)}"
+              f"（共 {len(target_chars)} 个；命中即停，全部命中后提前结束）")
+    elif getattr(config, "EARLY_STOP", False) and target_chars and not config.HAS_DDDDOCR:
+        print("⚠️ 已设 TARGET_CHARS 但 ddddocr 不可用，命中即停不生效")
+
+    # 5. 开始测试
     img = cv_imread(config.IMG_PATH)
     start_time = time.time()
 
     total_hits = 0
     total_saved = 0
+    matched = []          # 按图序记录命中的目标字
+    processed = 0         # 实际处理的图片数
+    finished_early = False
 
     for idx, (x, y, w, h) in enumerate(boxes):
         patch = img[y:y + h, x:x + w]
         if patch.size == 0:
             continue
+        processed += 1
 
         print("\n" + "=" * 50)
         print(f"🎯 正在处理 第 {idx} 个字 (坐标: {x},{y},{w},{h})")
         print("=" * 50)
 
-        hits, saved = process_one(idx, patch, out_dir)
+        hit_char, hits, saved = process_one(idx, patch, out_dir, remaining)
         total_hits += hits
         total_saved += saved
-        print(f"📁 第 {idx} 个字：命中 {hits} 次，落盘 {saved} 张图")
+
+        if hit_char is not None:
+            matched.append(hit_char)
+            remaining[hit_char] -= 1
+            if remaining[hit_char] <= 0:
+                del remaining[hit_char]
+            rest = ''.join(sorted(remaining)) if remaining else '无'
+            print(f"📁 第 {idx} 个字命中目标「{hit_char}」，剩余待认: {rest}，落盘 {saved} 张图")
+        else:
+            print(f"📁 第 {idx} 个字：命中 {hits} 次（无目标字），落盘 {saved} 张图")
+
+        # 全部目标已填满 -> 后面图片不再识别
+        if early and not remaining:
+            print("🎉 全部目标已命中，跳过剩余图片，提前结束。")
+            finished_early = True
+            break
 
     total_time = time.time() - start_time
     print("\n" + "=" * 50)
-    print(f"🏁 测试结束！有效识别命中 {total_hits} 次，"
-          f"共保存 {total_saved} 张图到 {os.path.abspath(out_dir)}，"
-          f"耗时 {total_time:.2f} 秒。")
+    if early:
+        status = "✅ 全部命中" if finished_early else f"未齐，仍缺: {''.join(sorted(remaining))}"
+        print(f"🏁 目标进度：已命中 {len(matched)}/{len(target_chars)} -> {''.join(matched)}（{status}）")
+    print(f"🏁 测试结束！共处理 {processed} 张图，有效识别命中 {total_hits} 次，"
+          f"保存 {total_saved} 张图到 {os.path.abspath(out_dir)}，耗时 {total_time:.2f} 秒。")
     print("=" * 50)
     return 0
 
