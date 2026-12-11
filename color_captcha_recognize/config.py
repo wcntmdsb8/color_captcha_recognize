@@ -3,16 +3,16 @@
 import os
 
 # ====================== 接口与路径 ======================
-CAPTCHA_URL = "https://uis.zafu.edu.cn/cas/interactiveCaptcha?type=WORD_IMAGE_CLICK"  # 验证码接口 URL
+CAPTCHA_URL = "https://Captcha.com"  # 验证码接口 URL
 IMG_PATH = "captcha.png"
 TAR_PATH = "template.png"
 BOXES_FILE = "boxes.txt"
 
-DEBUG_PRINT = True
-# DEBUG_PRINT = False
+# DEBUG_PRINT = True
+DEBUG_PRINT = False
 
-EVERY_RUN_DOWNLOAD = True  # 每次运行都下载验证码图片
-# EVERY_RUN_DOWNLOAD = False  # 使用本地已有的验证码图片(测试)
+# EVERY_RUN_DOWNLOAD = True  # 每次运行都下载验证码图片
+EVERY_RUN_DOWNLOAD = False  # 使用本地已有的验证码图片(测试)
 
 
 # 容差测试范围: [10, 20, 30, 40]
@@ -23,6 +23,7 @@ ANGLE_LIST = [0, 15, 30, 45, 60]
 # 输出目录
 OUT_DIR = "debug_masks"
 os.makedirs(OUT_DIR, exist_ok=True)
+click = []  # 记录命中目标的字索引列表
 
 # ================= ddddocr 全局单例 =================
 try:

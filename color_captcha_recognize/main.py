@@ -13,9 +13,9 @@
 import os
 import time
 from collections import Counter
-
+import config as CONFIG
 import cv2
-
+from recognize_template import export_target_chars
 import config
 from io_utils import cv_imread, cv_imwrite
 from captcha_download import download_captcha
@@ -102,10 +102,19 @@ def process_one(idx, patch, out_dir, remaining=None):
                                 saved += 1
 
                         # 早停判断：识别结果落在"剩余目标池"里 -> 命中即停
-                        if remaining is not None and remaining.get(txt, 0) > 0:
-                            print(f"  ✅ [{color_name:6s}-Tol{tol:2d}-Rot{angle:2d}°] "
-                                  f"命中目标「{txt}」，提前结束本图识别")
-                            return txt, 1, saved
+                        if remaining is not None:
+                            # 遍历剩余待命中的字符，看OCR结果txt是否包含该目标字
+                            hit_target = None
+                            for char_key, cnt in list(remaining.items()):
+                                if cnt > 0 and char_key in txt:
+                                    hit_target = char_key
+                                    break
+                            if hit_target is not None:
+                                print(f"  ✅ [{color_name:6s}-Tol{tol:2d}-Rot{angle:2d}°] "
+                                    f"OCR输出「{txt}」，匹配目标「{hit_target}」，提前结束本图识别")
+                                # 返回【真正的目标字符】，而不是原始带噪声的txt！！！重要
+                                return hit_target, 1, saved
+
 
                         # 非目标的有效识别：仅计数，继续找目标
                         hits += 1
@@ -133,6 +142,7 @@ def run_test():
         download_captcha()  
 
     elif not config.EVERY_RUN_DOWNLOAD: # EVERY_RUN_DOWNLOAD为False时，使用本地已有的验证码图片(测试), 没有再下载
+        config.TARGET_CHARS = export_target_chars(config.TAR_PATH)
         if not os.path.exists(config.IMG_PATH):
             if not download_captcha():
                 return 1
@@ -196,6 +206,7 @@ def run_test():
                 del remaining[hit_char]
             rest = ''.join(sorted(remaining)) if remaining else '无'
             print(f"📁 第 {idx} 个字命中目标「{hit_char}」，剩余待认: {rest}，落盘 {saved} 张图")
+            CONFIG.click.append(idx)
         else:
             print(f"📁 第 {idx} 个字：命中 {hits} 次（无目标字），落盘 {saved} 张图")
 
@@ -213,8 +224,10 @@ def run_test():
     print(f"🏁 测试结束！共处理 {processed} 张图，有效识别命中 {total_hits} 次，"
           f"保存 {total_saved} 张图到 {os.path.abspath(out_dir)}，耗时 {total_time:.2f} 秒。")
     print("=" * 50)
+    print(CONFIG.click)
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(run_test())
+    
