@@ -8,18 +8,14 @@ trackList 轨迹可视化脚本（双坐标系版）
 画图时通过 IMAGE_OFFSET 把 click 换算到屏幕坐标系统一展示。
 """
 import json
-import move_path.config as CONFIG
+import config as CONFIG
 import statistics
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 plt.rcParams['font.sans-serif'] = ['SimHei']
 plt.rcParams['axes.unicode_minus'] = False
 
-# ========== 1. 数据入口：替换成你新的数据 ==========
-
-
-
-# ========== 2. 解析 ==========
+# ========== 解析 ==========
 def load_track(data):
     if isinstance(data, str):
         data = json.loads(data)
@@ -50,7 +46,7 @@ def report(track):
     return moves, clicks
 
 
-# ========== 3. 画图（统一到屏幕坐标系） ==========
+# ========== 画图（统一到屏幕坐标系） ==========
 def plot(track, moves, clicks):
     OX, OY = CONFIG.IMAGE_OFFSET
     mx = [p['x'] for p in moves]

@@ -10,7 +10,7 @@
 输入：四个点击坐标（图片坐标系，按点击先后顺序）
 输出：结构与示例一致：genid / gendata / yzmbDto
 """
-import move_path.config as CONFIG
+import config as CONFIG
 import json
 import random
 import time
@@ -96,15 +96,16 @@ result = {
         'stopTime': start_ts + track[-1]['t'],
         'trackList': track,
     },
-    'yzmbDto': {'jsdx': '11111111111'},
+    'yzmbDto': {'jsdx': CONFIG.JSDX},  # 手机号
 }
 
 with open('gen_track_output.json', 'w', encoding='utf-8') as f:
     json.dump(result, f, ensure_ascii=False)
 
 moves = [p for p in track if p['type'] == 'move']
-print(f'事件总数: {len(track)}, move: {len(moves)}, click: {len(track) - len(moves)}, 总时长: {track[-1]["t"]} ms')
-print(f'move 屏幕坐标范围: x [{min(p["x"] for p in moves)}, {max(p["x"] for p in moves)}], '
-      f'y [{min(p["y"] for p in moves)}, {max(p["y"] for p in moves)}]')
-print(f'click 图片坐标: {[(p["x"], p["y"]) for p in track if p["type"] == "click"]}')
-print('已保存: gen_track_output.json')
+if CONFIG.DEBUG:
+    print(f'事件总数: {len(track)}, move: {len(moves)}, click: {len(track) - len(moves)}, 总时长: {track[-1]["t"]} ms')
+    print(f'move 屏幕坐标范围: x [{min(p["x"] for p in moves)}, {max(p["x"] for p in moves)}], '
+        f'y [{min(p["y"] for p in moves)}, {max(p["y"] for p in moves)}]')
+    print(f'click 图片坐标: {[(p["x"], p["y"]) for p in track if p["type"] == "click"]}')
+    print('已保存: gen_track_output.json')

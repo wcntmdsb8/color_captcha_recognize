@@ -10,8 +10,8 @@ import json
 import uuid
 import time
 import numpy as np
-import move_path.config as CONFIG
-
+# import move_path.config as CONFIG
+import config as CONFIG
 # =================================================
 
 def generate_by_template(template_path, clicks_image, offset):
@@ -108,10 +108,12 @@ def generate_by_template(template_path, clicks_image, offset):
     # 打印统计
     moves = [p for p in new_track if p["type"] == "move"]
     clicks = [p for p in new_track if p["type"] == "click"]
-    print(f"已输出 {CONFIG.OUTPUT_PATH}")
-    print(f"总事件数 {len(new_track)}, move:{len(moves)}, click:{len(clicks)}")
-    print(f"click图片坐标列表：{[(c['x'], c['y']) for c in clicks]}")
-    print(f"move坐标范围 x:[{min(p['x'] for p in moves)},{max(p['x'] for p in moves)}] y:[{min(p['y'] for p in moves)},{max(p['y'] for p in moves)}]")
+
+    if CONFIG.DEBUG:
+        print(f"已输出 {CONFIG.OUTPUT_PATH}")
+        print(f"总事件数 {len(new_track)}, move:{len(moves)}, click:{len(clicks)}")
+        print(f"click图片坐标列表：{[(c['x'], c['y']) for c in clicks]}")
+        print(f"move坐标范围 x:[{min(p['x'] for p in moves)},{max(p['x'] for p in moves)}] y:[{min(p['y'] for p in moves)},{max(p['y'] for p in moves)}]")
     return root
 
 
