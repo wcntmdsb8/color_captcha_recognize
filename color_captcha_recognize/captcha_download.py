@@ -14,13 +14,20 @@ def download_captcha():
         res.raise_for_status()
         res_json = res.json()
         bg_b64 = res_json["captcha"]["backgroundImage"]
+        tg_b64 = res_json["captcha"]["templateImage"]
         if "," in bg_b64:
             bg_b64 = bg_b64.split(",", 1)[1]
+        if "," in tg_b64:
+            tg_b64 = tg_b64.split(",", 1)[1]
         img_bytes = base64.b64decode(bg_b64)
+        tg_bytes = base64.b64decode(tg_b64)
         with open(config.IMG_PATH, "wb") as f:
             f.write(img_bytes)
+        with open(config.TAR_PATH, "wb") as f:
+            f.write(tg_bytes)
         print("✅ 验证码图片下载完成")
         return True
     except Exception as e:
         print(f"❌ 验证码下载失败：{e}")
         return False
+

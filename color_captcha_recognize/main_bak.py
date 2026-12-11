@@ -25,7 +25,7 @@ from color_extract import (
     get_color_kmeans,
     get_color_hsv,
 )
-from mask_gen import generate_ps_mask
+from color_captcha_recognize.mask_gen_bak import generate_ps_mask
 from rotate import rotate_image
 from debug_vis import clean_debug_dir, build_montage
 

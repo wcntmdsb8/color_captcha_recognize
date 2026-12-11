@@ -5,6 +5,7 @@ import os
 # ====================== 接口与路径 ======================
 CAPTCHA_URL = "https://uis.zafu.edu.cn/cas/interactiveCaptcha?type=WORD_IMAGE_CLICK"
 IMG_PATH = "captcha.png"
+TAR_PATH = "template.png"
 BOXES_FILE = "boxes.txt"
 
 # 容差测试范围: [10, 20, 30, 40]
@@ -38,7 +39,7 @@ SAVE_HITS = True          # 单独保存 OCR 命中的那张图
 # 目标字符池：把你期望被识别出来的字填进来（按字逐个匹配，不要求顺序）。
 # 例：TARGET_CHARS = list("杨炭精灵")   # 这张图里要认出这些字
 # 留空 [] 则关闭命中即停，退回原来的"穷举所有组合"测试模式。
-TARGET_CHARS = list(["仿","授","溜"])
+TARGET_CHARS = list(['麓','啊','眼','恤'])
 
 # 是否启用命中即停：True 时——某张图 OCR 出的字落在剩余目标池内，立即停止本图
 # 后续 取色/容差/角度 组合（省算力），进入下一张；池子全部填满则整轮提前结束。
